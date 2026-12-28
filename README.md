@@ -11,6 +11,8 @@ An automatic line-following car using the STM32 Nucleo F401RE, wireless control 
 ## Table of Contents
 
 - [Features](#features)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
 - [Hardware](#hardware)
 - [Wiring Diagram](#wiring-diagram)
 - [Software Configuration](#software-configuration)
@@ -29,6 +31,68 @@ An automatic line-following car using the STM32 Nucleo F401RE, wireless control 
 - **Encoder report every 1 second** — prints LeftPPS / RightPPS and the status of 5 sensors through both UART2 (USB debug) and HC-05 (Bluetooth)
 - **UART ring buffer without DMA** — Bluetooth RX/TX is fully interrupt-driven and non-blocking
 - **Mechanical bias compensation** — `LEFT_PWM_BIAS` / `RIGHT_PWM_BIAS` compensate for real speed differences between the two wheels
+
+---
+
+## Project Structure
+
+```text
+.
+├── Dolinehihi/                  # STM32CubeIDE project
+│   ├── .project                # Eclipse project metadata
+│   ├── .cproject               # Build configuration
+│   ├── Doline.ioc              # STM32CubeMX configuration (project name: Doline)
+│   ├── Dolinehihi.ioc           # Additional copy of the CubeMX configuration
+│   ├── Core/
+│   │   ├── Inc/                # Headers, control parameters, and pin definitions
+│   │   └── Src/                # Application code and STM32 support code
+│   ├── Drivers/                # STM32 HAL and CMSIS drivers
+│   └── Debug/                  # Committed build artifacts
+├── Mini-Car-3D-Design.stl        # 3D model of the car
+└── README.md
+```
+
+Useful starting points in the application code:
+
+| File | Purpose |
+|---|---|
+| `Dolinehihi/Core/Src/main.c` | Startup sequence and main loop |
+| `Dolinehihi/Core/Inc/config.h` | Speed limits, PD gains, sensor polarity, and timing constants |
+| `Dolinehihi/Core/Inc/pinmap.h` | Motor, PWM, and encoder pin definitions |
+| `Dolinehihi/Core/Src/pinmap.c` | Ordered array of the five line-sensor pins |
+| `Dolinehihi/Core/Src/motor.c` | Motor direction and PWM output |
+| `Dolinehihi/Core/Src/sensor.c` | Sensor readings and line-position calculation |
+| `Dolinehihi/Core/Src/pid.c` | Line-following control logic |
+| `Dolinehihi/Core/Src/bluetooth.c` | Bluetooth buffers and command handling |
+| `Dolinehihi/Core/Src/encoder.c` | Encoder-report formatting and UART output |
+
+---
+
+## Getting Started
+
+### Open the project
+
+1. Install STM32CubeIDE with support for the STM32F4 family.
+2. Clone or download this repository. To clone it with Git:
+
+   ```sh
+   git clone https://github.com/binh555/Line-Following-Car-with-Bluetooth-HC-05.git
+   ```
+
+3. In STM32CubeIDE, use **File > Import > General > Existing Projects into Workspace**, select the `Dolinehihi` folder as the root directory, and import the detected project.
+4. Review `Core/Inc/config.h` and the pin definitions against your hardware before building or connecting motor power.
+5. Check the build and debug settings: `.project` names the project `Dolinehihi`, while `.cproject`, the `.ioc` files, and `Doline.launch` still contain references to `Doline`. Update stale project paths and select the executable produced by your own build.
+
+### Current source limitations
+
+The checked-in source needs additional work before hardware operation. The feature descriptions below should be read alongside these limitations:
+
+- In `Core/Src/main.c`, `SystemClock_Config()` and the `MX_*_Init()` functions have empty bodies. Clock and peripheral initialization must be implemented and checked before flashing.
+- In `Core/Src/bluetooth.c`, the command switch currently handles `H`, `W`, `S`, `A`, and `D`. Although the help text lists `U`, `M`, `X`, and `T`, their command cases are not implemented in that file.
+- In `Core/Src/pid.c`, `runEnabled` starts at `0` and is never changed, so automatic line following remains disabled in the current source.
+- Some documented values differ from the source. For example, `Core/Inc/config.h` currently defines `PWM_MAX` as `999` and `PWM_MIN_RUN` as `180`, while the PWM table below lists `1499` and `250`. Reconcile these values with the actual timer configuration before running the motors.
+
+Complete and verify the initialization, interrupt handling, and mode controls before using the car. A successful build alone does not verify the behavior described in this README.
 
 ---
 
